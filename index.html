@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sharelist · 朋友的品味牆</title>
+  <style>
+    :root {
+      --bg-outer: #09090b;
+      --bg-shell: #111114;
+      --bg-elevated: #1a1a1f;
+      --bg-elevated-2: #222229;
+      --ink: #f5f5f7;
+      --ink-muted: #8e8e93;
+      --ink-dim: #5c5c63;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --hairline-strong: rgba(255, 255, 255, 0.22);
+      --emerald: #22c55e;
+      --emerald-ink: #062110;
+      --radius-shell: 28px;
+      --radius-cover: 6px;
+      --radius-option: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-outer);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 16px 48px;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      min-height: 740px;
+      background: var(--bg-shell);
+      border-radius: var(--radius-shell);
+      border: 1px solid var(--hairline);
+      box-shadow:
+        0 24px 80px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      padding: 22px 20px 32px;
+    }
+
+    .app-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 240px;
+      background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 72%);
+      pointer-events: none;
+    }
+
+    @media (max-width: 460px) {
+      body {
+        padding: 0;
+        background: var(--bg-shell);
+      }
+      .app-shell {
+        max-width: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+        padding: 18px 16px 32px;
+      }
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .wordmark {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .friend-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+    }
+
+    .friend-chip {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .friend-chip:hover {
+      color: var(--ink);
+    }
+
+    .friend-chip.is-active {
+      background: var(--ink);
+      color: #09090b;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .friend-chip:active {
+      transform: scale(0.95);
+    }
+
+    /* Header */
+    .wall-header {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 20px;
+    }
+
+    .wall-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.22;
+      color: var(--ink);
+    }
+
+    .wall-subtitle {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    /* 3x3 Album Wall */
+    .song-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px 10px;
+    }
+
+    .song-card {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-cover);
+      overflow: hidden;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .cover-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: linear-gradient(145deg, #232329 0%, #141418 100%);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .song-card:hover .cover-wrap {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .song-card:active .cover-wrap {
+      transform: scale(0.96);
+    }
+
+    .song-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .song-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .song-artist {
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-card:focus-visible,
+    .friend-chip:focus-visible,
+    .sheet-back:focus-visible,
+    .copy-btn:focus-visible,
+    .prompt-option input:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* Slide-up Sheet Overlay */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 5, 7, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .sheet-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 460px) {
+      .sheet-backdrop {
+        padding: 0;
+      }
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 430px;
+      background: #16161a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 14px 20px 26px;
+      box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.75);
+      transform: translateY(24px);
+      transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .sheet-backdrop.is-open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    @media (max-width: 460px) {
+      .sheet-panel {
+        max-width: 100%;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 12px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    .sheet-grabber {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .sheet-back {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 6px 2px;
+      margin: 0;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 0.14s ease;
+    }
+
+    .sheet-back:hover {
+      color: var(--ink);
+    }
+
+    .sheet-friend-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-dim);
+    }
+
+    /* Selected Track Header */
+    .selected-track {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 22px;
+    }
+
+    .selected-cover {
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-elevated-2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .selected-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .selected-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .selected-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.28;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .selected-artist {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Prompt Selector */
+    .section-label {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .prompt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .prompt-option {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-option);
+      border: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .prompt-option:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .prompt-option.is-selected {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .prompt-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+    }
+
+    .radio-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink-dim);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .prompt-option.is-selected .radio-dot {
+      border-color: var(--ink);
+      background: var(--ink);
+    }
+
+    .prompt-option.is-selected .radio-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #09090b;
+    }
+
+    .prompt-text {
+      font-size: 14px;
+      line-height: 1.4;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Live Preview Bubble */
+    .preview-bubble {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #0d0d10;
+      border: 1px solid var(--hairline);
+    }
+
+    .preview-caption {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-dim);
+      margin-bottom: 5px;
+    }
+
+    .preview-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #e4e4e7;
+      word-break: break-word;
+      user-select: all;
+    }
+
+    /* CTA Button */
+    .copy-btn {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      background: var(--ink);
+      color: #09090b;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+
+    .copy-btn:hover {
+      background: #e5e5ea;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.99);
+    }
+
+    .copy-btn.is-copied {
+      background: var(--emerald);
+      color: var(--emerald-ink);
+    }
+
+    .copy-hint {
+      margin: 10px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <div class="top-bar">
+      <span class="wordmark">SHARELIST</span>
+      <div class="friend-strip" role="tablist" aria-label="切換朋友品味牆">
+        <button class="friend-chip is-active" type="button" role="tab" aria-selected="true" data-friend="P2">P2</button>
+        <button class="friend-chip" type="button" role="tab" aria-selected="false" data-friend="P3">P3</button>
+        <button class="friend-chip" type="button" role="tab" aria-selected="false" data-friend="P4">P4</button>
+      </div>
+    </div>
+
+    <header class="wall-header">
+      <h1 id="wall-heading" class="wall-title">P2 的品味牆</h1>
+      <p class="wall-subtitle">點一首歌，用它開始聊</p>
+    </header>
+
+    <div id="song-grid" class="song-grid" role="list"></div>
+  </main>
+
+  <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true">
+    <section
+      id="sheet-panel"
+      class="sheet-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="selected-title"
+    >
+      <div class="sheet-grabber" aria-hidden="true"></div>
+
+      <nav class="sheet-nav">
+        <button id="back-btn" class="sheet-back" type="button">← 換一首歌</button>
+        <span id="sheet-friend-tag" class="sheet-friend-tag">P2 的品味牆</span>
+      </nav>
+
+      <div class="selected-track">
+        <div id="selected-cover" class="selected-cover"></div>
+        <div class="selected-info">
+          <span class="selected-kicker">你選了</span>
+          <h2 id="selected-title" class="selected-title"></h2>
+          <p id="selected-artist" class="selected-artist"></p>
+        </div>
+      </div>
+
+      <p class="section-label">選一句開場</p>
+      <div id="prompt-list" class="prompt-list" role="radiogroup" aria-label="選一句開場"></div>
+
+      <div class="preview-bubble" aria-live="polite">
+        <div class="preview-caption">訊息預覽</div>
+        <p id="preview-text" class="preview-text"></p>
+      </div>
+
+      <button id="copy-btn" class="copy-btn" type="button">複製開場訊息</button>
+      <p id="copy-hint" class="copy-hint" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <script>
+    const FRIENDS = {
+      P2: [
+        {
+          title: "披星戴月的想你",
+          artist: "告五人",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/10/ba/77/10ba77f4-47ae-8cb6-2913-cf49b78452b5/1..jpg/600x600bb.jpg"
+        },
+        {
+          title: "山海",
+          artist: "草東沒有派對",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/9a/24/eb/9a24ebaf-836f-af51-baa9-23536fca8319/197188392437.jpg/600x600bb.jpg"
+        },
+        {
+          title: "My Jinji",
+          artist: "落日飛車",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/11/d8/2a/11d82a9a-af9c-4aba-3f3d-f2443cb7f8c8/5021732418715.jpg/600x600bb.jpg"
+        },
+        {
+          title: "海浪",
+          artist: "deca joins",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/9f/d1/60/9fd160c7-a7c6-8142-8f61-f2427554c780/193017004519.jpg/600x600bb.jpg"
+        },
+        {
+          title: "浪流連",
+          artist: "茄子蛋",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/2c/2b/1c/2c2b1c8c-bbf1-9821-2784-a058b96f13d2/5054197967450.jpg/600x600bb.jpg"
+        },
+        {
+          title: "我想和你一起",
+          artist: "溫蒂漫步",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/52/9c/e9/529ce9af-6acb-d1ab-4e6a-4ec658942165/4711232859712.png/600x600bb.jpg"
+        },
+        {
+          title: "我還年輕 我還年輕",
+          artist: "老王樂隊",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/37/00/c4/3700c4f4-88b8-0959-c80f-7f0e47afa5f8/193017001655.jpg/600x600bb.jpg"
+        },
+        {
+          title: "無與倫比的美麗",
+          artist: "蘇打綠",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/51/63/50/516350ef-b76c-64b3-7ed3-de950ed8fed6/22UM1MR45386.rgb.jpg/600x600bb.jpg"
+        },
+        {
+          title: "不是因為天氣晴朗才愛你",
+          artist: "理想混蛋",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/99/d8/ce/99d8cead-38ae-d53b-1f43-aaa9726ed595/cover.jpg/600x600bb.jpg"
+        }
+      ],
+      P3: [
+        {
+          title: "九頭身日奈",
+          artist: "9m88",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/f1/b8/87/f1b887dd-dae5-398b-fb2b-9ae6520a96ce/cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "石橋",
+          artist: "Gummy B",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/19/d2/fc/19d2fca8-919f-572a-75dd-aba3a92526dc/cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "才子",
+          artist: "熊仔",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/1f/f0/ea/1ff0eaca-a3a9-42f1-2dd5-5c44d4e804d6/196589096838.jpg/600x600bb.jpg"
+        },
+        {
+          title: "關於小熊",
+          artist: "蛋堡",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music49/v4/06/98/e8/0698e837-7113-dd0e-0918-c39f5aa5575f/4712523870799.jpg/600x600bb.jpg"
+        },
+        {
+          title: "水星記",
+          artist: "郭頂",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/4b/55/95/4b5595a2-5d2c-38c7-8179-0a27e5ba58a1/00602488600859.rgb.jpg/600x600bb.jpg"
+        },
+        {
+          title: "輕輕",
+          artist: "陳嫻靜",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f9/dc/a7/f9dca719-a737-7fe7-eb84-b7a612a4239f/cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "台北直直撞",
+          artist: "李英宏",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/37/fb/3f/37fb3fe0-6bda-73d9-84ae-d5d4b2b25206/4712862000093.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Without You",
+          artist: "高爾宣 OSN",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/2f/b0/4d/2fb04dcf-86d5-ac3c-329e-45421a28b710/4710243776896_cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "刻在我心底的名字",
+          artist: "盧廣仲",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/f4/3e/72/f43e726a-5f6c-5fa5-8b3e-5d5afd70b284/4711228312467.jpg/600x600bb.jpg"
+        }
+      ],
+      P4: [
+        {
+          title: "First Love",
+          artist: "Hikaru Utada",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/77/67/00/77670013-e2ed-437a-dc30-e9cb74056cbe/00600406427052.rgb.jpg/600x600bb.jpg"
+        },
+        {
+          title: "夜に駆ける",
+          artist: "YOASOBI",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f7/a3/81/f7a381e9-cc40-58c9-02a5-55ffc59aeece/711641100775.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Lemon",
+          artist: "米津玄師",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/86/b0/9d/86b09d63-367a-563a-1e24-d5d62c220ac8/jacket_SRCL09749B00Z_550.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Ditto",
+          artist: "NewJeans",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/f6/29/42/f629426e-92fe-535c-cbe4-76e70850819b/196922287107_Cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Pink + White",
+          artist: "Frank Ocean",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/bb/45/68/bb4568f3-68cd-619d-fbcb-4e179916545d/BlondCover-Final.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Redbone",
+          artist: "Childish Gambino",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f1/3c/d7/f13cd7ab-7319-028a-8807-5991d0b308d4/0044003187658_Cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Lover Boy",
+          artist: "Phum Viphurit",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e3/35/66/e335669b-7018-206a-3f96-739274d322f2/cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Apocalypse",
+          artist: "Cigarettes After Sex",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/600x600bb.jpg"
+        },
+        {
+          title: "Die For You",
+          artist: "The Weeknd",
+          cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/b2/c0/1d/b2c01d38-2798-1bce-e6f3-8d0959ca51dd/23UMGIM22528.rgb.jpg/600x600bb.jpg"
+        }
+      ]
+    };
+
+    const PROMPTS = [
+      "你都在什麼時候聽這首？",
+      "這首讓你想到誰？",
+      "你第一次聽是在哪裡？"
+    ];
+
+    const wallHeading = document.getElementById("wall-heading");
+    const songGrid = document.getElementById("song-grid");
+    const friendChips = document.querySelectorAll(".friend-chip");
+
+    const sheetBackdrop = document.getElementById("sheet-backdrop");
+    const sheetPanel = document.getElementById("sheet-panel");
+    const sheetFriendTag = document.getElementById("sheet-friend-tag");
+    const selectedCover = document.getElementById("selected-cover");
+    const selectedTitle = document.getElementById("selected-title");
+    const selectedArtist = document.getElementById("selected-artist");
+    const promptList = document.getElementById("prompt-list");
+    const previewText = document.getElementById("preview-text");
+    const copyBtn = document.getElementById("copy-btn");
+    const copyHint = document.getElementById("copy-hint");
+    const backBtn = document.getElementById("back-btn");
+
+    let activeFriend = "P2";
+    let selectedSong = null;
+    let selectedPromptIndex = 0;
+
+    function createCoverNode(song) {
+      const img = document.createElement("img");
+      img.className = "cover-img";
+      img.src = song.cover;
+      img.alt = `${song.title} 專輯封面`;
+      img.decoding = "async";
+      img.addEventListener("error", () => {
+        const fallback = document.createElement("div");
+        fallback.className = "cover-fallback";
+        fallback.textContent = song.title;
+        img.replaceWith(fallback);
+      });
+      return img;
+    }
+
+    function renderWall() {
+      wallHeading.textContent = `${activeFriend} 的品味牆`;
+      songGrid.innerHTML = "";
+
+      FRIENDS[activeFriend].forEach((song, index) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "song-card";
+        card.setAttribute("role", "listitem");
+        card.setAttribute("aria-label", `${song.title}，${song.artist}`);
+
+        const coverWrap = document.createElement("div");
+        coverWrap.className = "cover-wrap";
+        coverWrap.appendChild(createCoverNode(song));
+
+        const meta = document.createElement("div");
+        meta.className = "song-meta";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "song-title";
+        titleEl.textContent = song.title;
+
+        const artistEl = document.createElement("span");
+        artistEl.className = "song-artist";
+        artistEl.textContent = song.artist;
+
+        meta.appendChild(titleEl);
+        meta.appendChild(artistEl);
+        card.appendChild(coverWrap);
+        card.appendChild(meta);
+
+        card.addEventListener("click", () => openSheet(index));
+        songGrid.appendChild(card);
+      });
+    }
+
+    function buildMessage() {
+      if (!selectedSong) return "";
+      return `我看到你牆上的〈${selectedSong.title}〉，${PROMPTS[selectedPromptIndex]}`;
+    }
+
+    function updatePreview() {
+      previewText.textContent = buildMessage();
+    }
+
+    function resetCopyState() {
+      copyBtn.textContent = "複製開場訊息";
+      copyBtn.classList.remove("is-copied");
+      copyHint.textContent = "";
+    }
+
+    function renderPrompts() {
+      promptList.innerHTML = "";
+      PROMPTS.forEach((text, index) => {
+        const option = document.createElement("label");
+        option.className = "prompt-option" + (index === selectedPromptIndex ? " is-selected" : "");
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "starter-prompt";
+        radio.value = String(index);
+        radio.checked = index === selectedPromptIndex;
+        radio.addEventListener("change", () => {
+          selectedPromptIndex = index;
+          promptList.querySelectorAll(".prompt-option").forEach((el, i) => {
+            el.classList.toggle("is-selected", i === selectedPromptIndex);
+          });
+          updatePreview();
+          resetCopyState();
+        });
+
+        const dot = document.createElement("span");
+        dot.className = "radio-dot";
+        dot.setAttribute("aria-hidden", "true");
+
+        const span = document.createElement("span");
+        span.className = "prompt-text";
+        span.textContent = text;
+
+        option.appendChild(radio);
+        option.appendChild(dot);
+        option.appendChild(span);
+        promptList.appendChild(option);
+      });
+    }
+
+    function openSheet(index) {
+      selectedSong = FRIENDS[activeFriend][index];
+      selectedPromptIndex = 0;
+
+      sheetFriendTag.textContent = `${activeFriend} 的品味牆`;
+      selectedCover.innerHTML = "";
+      selectedCover.appendChild(createCoverNode(selectedSong));
+      selectedTitle.textContent = `〈${selectedSong.title}〉`;
+      selectedArtist.textContent = selectedSong.artist;
+
+      renderPrompts();
+      updatePreview();
+      resetCopyState();
+
+      sheetBackdrop.classList.add("is-open");
+      sheetBackdrop.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeSheet() {
+      sheetBackdrop.classList.remove("is-open");
+      sheetBackdrop.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.top = "-9999px";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(textarea);
+      return copied;
+    }
+
+    async function handleCopy() {
+      const message = buildMessage();
+      if (!message) return;
+
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(message);
+          copied = true;
+        } catch (err) {
+          copied = fallbackCopy(message);
+        }
+      } else {
+        copied = fallbackCopy(message);
+      }
+
+      if (copied) {
+        copyBtn.textContent = `✓ 已複製，直接貼給 ${activeFriend}`;
+        copyBtn.classList.add("is-copied");
+        copyHint.textContent = "已存進剪貼簿，可以直接貼上開聊";
+      } else {
+        copyBtn.textContent = "複製開場訊息";
+        copyBtn.classList.remove("is-copied");
+        copyHint.textContent = "無法自動複製，請直接長按上方預覽文字複製";
+      }
+    }
+
+    friendChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const next = chip.dataset.friend;
+        if (!next || next === activeFriend) return;
+        activeFriend = next;
+        friendChips.forEach((c) => {
+          const isCurrent = c.dataset.friend === activeFriend;
+          c.classList.toggle("is-active", isCurrent);
+          c.setAttribute("aria-selected", String(isCurrent));
+        });
+        closeSheet();
+        renderWall();
+      });
+    });
+
+    backBtn.addEventListener("click", closeSheet);
+    copyBtn.addEventListener("click", handleCopy);
+
+    sheetBackdrop.addEventListener("click", (event) => {
+      if (event.target === sheetBackdrop) {
+        closeSheet();
+      }
+    });
+
+    sheetPanel.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sheetBackdrop.classList.contains("is-open")) {
+        closeSheet();
+      }
+    });
+
+    renderWall();
+  </script>
+</body>
+</html>
